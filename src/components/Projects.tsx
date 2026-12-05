@@ -1,7 +1,7 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect } from 'react';
 
 const projects = [
   {
@@ -128,9 +128,26 @@ const projects = [
 
 const SHOW_INITIAL = 8;
 
+type Project = (typeof projects)[number];
+
 export default function Projects() {
   const [showAll, setShowAll] = useState(false);
+  const [selected, setSelected] = useState<Project | null>(null);
   const visible = showAll ? projects : projects.slice(0, SHOW_INITIAL);
+
+  // Mbyll pop-up me Esc dhe blloko scroll-in e faqes kur pop-up është hapur
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [selected]);
 
   return (
     <section style={{ padding: '96px 24px', backgroundColor: '#F5F2ED' }}>
@@ -145,6 +162,55 @@ export default function Projects() {
           height: 280px;
           overflow: hidden;
         }
+
+        .modal-overlay {
+          position: fixed;
+          inset: 0;
+          z-index: 1000;
+          background: rgba(0, 0, 0, 0.88);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 24px;
+        }
+        .modal-content {
+          position: relative;
+          width: 100%;
+          max-width: 1100px;
+          max-height: 92vh;
+          background: #F5F2ED;
+          overflow: auto;
+        }
+        .modal-img {
+          display: block;
+          width: 100%;
+          max-height: 76vh;
+          object-fit: contain;
+          background: #111;
+        }
+        .modal-info {
+          padding: 16px 24px 20px;
+        }
+        .modal-close {
+          position: absolute;
+          top: 12px;
+          right: 12px;
+          width: 42px;
+          height: 42px;
+          border-radius: 50%;
+          border: none;
+          background: rgba(0, 0, 0, 0.7);
+          color: #fff;
+          font-size: 22px;
+          line-height: 1;
+          cursor: pointer;
+          z-index: 2;
+          transition: background 0.2s;
+        }
+        .modal-close:hover {
+          background: #C9A96E;
+        }
+
         @media (max-width: 767px) {
           .projects-grid {
             grid-template-columns: repeat(2, 1fr);
@@ -158,6 +224,9 @@ export default function Projects() {
           }
           .projects-h2 {
             font-size: 32px !important;
+          }
+          .modal-overlay {
+            padding: 12px;
           }
         }
       `}</style>
@@ -206,6 +275,7 @@ export default function Projects() {
               transition={{ duration: 0.5, delay: (i % 4) * 0.1 }}
               style={{ cursor: 'pointer', overflow: 'hidden' }}
               className="group"
+              onClick={() => setSelected(project)}
             >
               <div className="project-img">
                 <img
@@ -278,6 +348,65 @@ export default function Projects() {
           </div>
         )}
       </div>
+
+      {/* Pop-up (modal) */}
+      <AnimatePresence>
+        {selected && (
+          <motion.div
+            className="modal-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={() => setSelected(null)}
+          >
+            <motion.div
+              className="modal-content"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.25 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                className="modal-close"
+                aria-label="Mbyll"
+                onClick={() => setSelected(null)}
+              >
+                ✕
+              </button>
+              <img
+                className="modal-img"
+                src={selected.image}
+                alt={selected.title}
+              />
+              <div className="modal-info">
+                <h3
+                  style={{
+                    fontFamily: 'Cormorant Garamond, serif',
+                    fontSize: '26px',
+                    color: '#1C1C1C',
+                    fontWeight: 400,
+                  }}
+                >
+                  {selected.title}
+                </h3>
+                <p
+                  style={{
+                    color: '#C9A96E',
+                    fontSize: '12px',
+                    letterSpacing: '0.2em',
+                    textTransform: 'uppercase',
+                    marginTop: '4px',
+                  }}
+                >
+                  {selected.material}
+                </p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
