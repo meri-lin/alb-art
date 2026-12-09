@@ -15,6 +15,10 @@ export type Product = {
   // p.sh. ["/images/products/statuario-bianco1.webp", "/images/products/statuario-bianco2.webp"]
   detailImages?: string[];
 
+  // Sa foto shtesë ka produkti te /images/prodGenImg (emri = slug + numri, p.sh. statuario-bianco1.webp)
+  // Default: 3
+  genCount?: number;
+
   // Specifikime teknike - opsionale derisa t'i plotësosh për çdo produkt
   size?: string; // p.sh. '63"x127" in (1620x3240 mm)'
   thicknesses?: string[]; // p.sh. ['1/2" (12 mm)', '3/4" (20 mm)', '1/4" (6.5 mm)']
@@ -39,7 +43,18 @@ export const DEFAULT_THICKNESSES = [
 ];
 export const DEFAULT_FINISHES = ['Luçiduar / Polished', 'Mat / Matt'];
 
-export const products: Product[] = [
+// Fotot shtesë: public/images/prodGenImg/<slug>1.webp, <slug>2.webp, ...
+// Kujdes: emri i folderit dhe i skedarëve duhet të përputhet saktë (Vercel dallon shkronjat e mëdha).
+const GEN_DIR = '/images/prodGenImg';
+const GEN_EXT = 'webp'; // ndrysho nëse fotot janë jpg/png
+
+const genImages = (slug: string, count = 3): string[] =>
+  Array.from(
+    { length: count },
+    (_, i) => `${GEN_DIR}/${slug}${i + 1}.${GEN_EXT}`
+  );
+
+const baseProducts: Product[] = [
   {
     slug: 'statuario-bianco',
     name: 'Statuario Bianco',
@@ -114,7 +129,7 @@ export const products: Product[] = [
     name: 'Solid White',
     collection: 'Neolith',
     image: '/images/main/solid_white.webp',
-    // S'ka detailImage - sipërfaqe e bardhë solide, pa pattern dukshëm i ndryshëm nga foto kryesore
+    // S'ka detailImage të vjetër - fotot vijnë vetëm nga /images/prodGenImg
   },
   {
     slug: 'cement-white',
@@ -385,6 +400,15 @@ export const products: Product[] = [
     ],
   },
 ];
+
+// Lista finale: fotot e vjetra + fotot e reja nga /images/prodGenImg
+export const products: Product[] = baseProducts.map((p) => ({
+  ...p,
+  detailImages: [
+    ...(p.detailImages ?? []),
+    ...genImages(p.slug, p.genCount ?? 3),
+  ],
+}));
 
 export function getProductBySlug(slug: string): Product | undefined {
   return products.find((p) => p.slug === slug);
